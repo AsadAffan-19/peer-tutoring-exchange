@@ -96,8 +96,18 @@ JOIN tutoring_offers o ON o.owner_id = p.id;
 
 ## Verification
 
-- The source and test classes compiled with JDK 24 targeting Java 17.
-- The three Spring MockMvc tests in `ExchangeIT` passed against a temporary SQLite test database with a pre-created schema. They exercised all 13 routes, case-insensitive search, update rules, response fields, 400, 404 and 409. A separate restart check reloaded the updated offer, its tutor and tags. SQLite is only a verification substitute and is not required by this project.
-- Local checks covered the JavaScript search, filters and form data using simulated browser controls. During manual PostgreSQL verification, the database contained six tutor profiles and six offers. The query for offers with owner ID 6 returned the offer associated with Ayush Rao, confirming the saved relationship. The complete PostgreSQL API checklist, restart verification on PostgreSQL, H2 demo and executable JAR build are still pending.
+Verified locally on December 27, 2026 with Java 24 (targeting Java 17), Spring Boot 4.1.2 and PostgreSQL 15.20.
 
-To repeat the API tests with PostgreSQL, use a dedicated local database and the same environment variables as above. Run `./mvnw -Dtest=ExchangeIT test`. The test transactions roll back their records. For a manual persistence check, save a profile and offer, restart with the same configuration, and look up both IDs again.
+- Ran the three Spring MockMvc integration tests in `ExchangeIT` against the separate PostgreSQL database `peer_tutoring_test`. All three passed with zero failures, zero errors and zero skipped tests. The tests exercise all 13 routes, case-insensitive tag searches, full and partial updates, response DTOs, and 400, 404 and 409 responses.
+- In the main PostgreSQL database, SQL queries returned six tutor profiles and six tutoring offers. The offer with owner ID 6 matched Ayush Rao's profile, confirming the stored relationship.
+- After restarting Spring Boot, `GET /api/profiles/6` returned Ayush Rao's existing profile, including his original bio and the `java` tag. This confirmed that tutor data persists across application restarts.
+- The H2 alternative demo and executable JAR build were not part of the final PostgreSQL verification.
+
+To repeat the integration tests locally, create a dedicated database and use your PostgreSQL login. For example, on a Mac:
+
+```sh
+createdb peer_tutoring_test
+DB_USER="$(whoami)" DB_URL=jdbc:postgresql://localhost:5432/peer_tutoring_test ./mvnw -Dtest=ExchangeIT test
+```
+
+Create the test database only once. The test transactions roll back their records. For a manual persistence check, save a profile and offer, restart with the same configuration, and look up both IDs again.
