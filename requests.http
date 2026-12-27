@@ -1,0 +1,116 @@
+# Run top to bottom in IntelliJ HTTP Client while Spring Boot is running.
+# Use a new email if you repeat the walkthrough or loaded the samples.
+@base = http://127.0.0.1:8080/api
+@email = asha@example.test
+
+### 1. Create a profile (201). Save the generated number.
+POST {{base}}/profiles
+Content-Type: application/json
+
+{"name":"Asha Rao","email":"{{email}}","bio":"Teaches Java to beginners","tags":["java"]}
+
+> {%
+  client.test("Tutor created", function () { client.assert(response.status === 201); });
+  if (response.status === 201) client.global.set("tutorId", String(response.body.id));
+%}
+
+### 2. All tutors (200)
+GET {{base}}/profiles
+
+### 3. One tutor (200)
+GET {{base}}/profiles/{{tutorId}}
+
+### 4. Mixed-case tag (200, includes Asha)
+GET {{base}}/profiles/search?tag=JaVa
+
+### 5. Existing owner without offers (200, empty array)
+GET {{base}}/listings/by-owner/{{tutorId}}
+
+### 6. Create an offer (201)
+POST {{base}}/listings
+Content-Type: application/json
+
+{"title":"Java collections practice","description":"Beginner exercises on lists and maps","tags":["collections"],"ownerId":{{tutorId}}}
+
+> {%
+  client.test("Offer created", function () { client.assert(response.status === 201); });
+  if (response.status === 201) client.global.set("offerId", String(response.body.id));
+%}
+
+### 7. All offers (200)
+GET {{base}}/listings
+
+### 8. One offer (200, includes ownerId, no nested owner)
+GET {{base}}/listings/{{offerId}}
+
+### 9. Mixed-case tag (200, includes the offer once)
+GET {{base}}/listings/search?tag=ColLections
+
+### 10. Exact tags only (200, empty on a fresh database)
+GET {{base}}/listings/search?tag=collect
+
+### 11. Offers belonging to Asha (200)
+GET {{base}}/listings/by-owner/{{tutorId}}
+
+### 12. Replace the entire editable profile (200, same id)
+PUT {{base}}/profiles/{{tutorId}}
+Content-Type: application/json
+
+{"name":"Asha R.","email":"{{email}}","bio":"Teaches Java to beginners","tags":["java","oop"]}
+
+### 13. Change one field (200, name, email and tags stay the same)
+PATCH {{base}}/profiles/{{tutorId}}
+Content-Type: application/json
+
+{"bio":"Teaches Java and SQL","name":null}
+
+### 14. Replace the offer (200, same id)
+PUT {{base}}/listings/{{offerId}}
+Content-Type: application/json
+
+{"title":"Java collections practice","description":"Intermediate exercises on lists and maps","tags":["collections","java"],"ownerId":{{tutorId}}}
+
+### 15. Change only the title (200, intermediate description, both tags and owner stay)
+PATCH {{base}}/listings/{{offerId}}
+Content-Type: application/json
+
+{"title":"Lists and maps"}
+
+### 16. Duplicate contact email (409)
+POST {{base}}/profiles
+Content-Type: application/json
+
+{"name":"Another tutor","email":"{{email}}","bio":"Databases","tags":["sql"]}
+
+### 17. Invalid profile (400)
+POST {{base}}/profiles
+Content-Type: application/json
+
+{"name":" ","email":"wrong","bio":"Teaches Java","tags":[]}
+
+### 18. Incomplete replacement (400)
+PUT {{base}}/listings/{{offerId}}
+Content-Type: application/json
+
+{"title":"No owner or description"}
+
+### 19. Missing profile (404)
+GET {{base}}/profiles/999999999999
+
+### 20. Missing offer (404)
+GET {{base}}/listings/999999999999
+
+### 21. Missing owner (404)
+GET {{base}}/listings/by-owner/999999999999
+
+### 22. Cannot assign an offer to a missing tutor (404)
+PATCH {{base}}/listings/{{offerId}}
+Content-Type: application/json
+
+{"ownerId":999999999999}
+
+### 23. No matches (200, empty array)
+GET {{base}}/profiles/search?tag=unmatched-test-topic
+
+### 24. Stop and restart Spring Boot with the same database, then repeat 3, 8 and 11.
+# Expected name Asha R., bio Teaches Java and SQL, title Lists and maps, same ids.

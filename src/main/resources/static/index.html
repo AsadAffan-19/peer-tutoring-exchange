@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Peer Tutoring Exchange</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="book.svg">
+  <script defer src="examples.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="database" viewBox="0 0 24 24">
+    <ellipse cx="12" cy="5" rx="8" ry="3"/>
+    <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>
+  </symbol>
+  <symbol id="design" viewBox="0 0 24 24">
+    <path d="m3 3 13 3 3 9-4 4-9-3zm0 0 7 7m4 10 6-6 2 2-6 6z"/>
+    <circle cx="11.5" cy="11.5" r="2.2"/>
+  </symbol>
+  <symbol id="dice" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="18" rx="4"/>
+    <path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>
+  </symbol>
+  <symbol id="nodes" viewBox="0 0 24 24">
+    <rect x="9" y="2" width="6" height="6" rx="1.5"/>
+    <rect x="2" y="16" width="6" height="6" rx="1.5"/>
+    <rect x="16" y="16" width="6" height="6" rx="1.5"/>
+    <path d="M12 8v4m-7 4v-4h14v4"/>
+  </symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zm-10 10 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap top">
+    <a class="brand" href="./index.html"><img alt="" src="book.svg" width="38" height="38">Peer Tutoring Exchange</a>
+    <nav aria-label="Directory">
+      <button id="offers" aria-pressed="true">Offers</button>
+      <button id="tutors" aria-pressed="false">Tutors</button>
+    </nav>
+    <button class="primary" id="add" disabled>＋ New offer</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <img class="drawing" src="study.svg" alt="">
+    <h1>Learn from a <em>peer.</em></h1>
+    <p id="subtitle">Find a classmate who can walk you through a tricky topic.</p>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="query" aria-label="Search the directory" placeholder="Search by topic, tag or tutor">
+      <kbd>/</kbd>
+    </label>
+  </section>
+  <p id="preview" hidden>Read-only preview · Run Spring Boot to save tutors and offers.</p>
+  <div class="heading">
+    <h2 id="title">Tutoring offers</h2><span id="count" aria-live="polite"></span>
+    <select id="order" aria-label="Sort results">
+      <option value="new">Newest first</option>
+      <option value="az">A to Z</option>
+      <option value="old">Oldest first</option>
+    </select>
+  </div>
+  <div id="filters" aria-label="Filter by tag"></div>
+  <section id="results" aria-labelledby="title"></section>
+  <section id="empty">
+    <h3 id="message">Loading the directory…</h3>
+    <p id="hint"></p>
+    <button id="action" class="primary" hidden></button>
+    <button id="examples" class="secondary" hidden>Load sample data</button>
+  </section>
+</main>
+
+<template id="card">
+  <article>
+    <div class="cardHead">
+      <span class="tile"></span>
+      <button class="open" aria-label="View details">↗</button>
+    </div>
+    <h3></h3>
+    <p class="description"></p>
+    <div class="tags"></div>
+    <div class="byline"></div>
+  </article>
+</template>
+
+<dialog id="details" aria-labelledby="detailTitle">
+  <button class="close" aria-label="Close">×</button>
+  <div id="detailBody"></div>
+  <div class="actions">
+    <button class="secondary" id="edit">Edit</button>
+    <a class="primary" id="contact">Email tutor ↗</a>
+  </div>
+</dialog>
+
+<dialog id="editor" aria-labelledby="formTitle">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="formTitle"></h2>
+  <p id="intro"></p>
+  <form>
+    <fieldset id="profileFields">
+      <label>Full name<input name="name" required maxlength="80" placeholder="Asha Rao"></label>
+      <label>Contact email<input name="email" type="email" required maxlength="254" placeholder="asha@example.test"></label>
+      <label>Short bio<textarea name="bio" required maxlength="600" placeholder="What do you teach, and who can you help?"></textarea></label>
+    </fieldset>
+    <fieldset id="offerFields">
+      <label>Tutor<select name="ownerId" required></select></label>
+      <label>Offer title<input name="title" required maxlength="120" placeholder="Java collections practice"></label>
+      <label>Topic and learner level<textarea name="description" required maxlength="600" placeholder="Beginner exercises on lists and maps"></textarea></label>
+    </fieldset>
+    <label>Tags<input name="tags" required placeholder="java, collections"></label>
+    <small>Separate up to 10 tags with commas. Each can have 40 characters.</small>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="secondary" id="cancel">Cancel</button>
+      <button class="primary" id="save">Save</button>
+    </div>
+  </form>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body>
+</html>
